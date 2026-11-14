@@ -1,0 +1,40 @@
+name: Daily Cerezo Notify
+
+# 毎朝 Cerezo から「期限3日以内の課題」「翌日の授業」を取得し Discord に通知する。
+on:
+  schedule:
+    # GitHub Actions の cron は UTC。22:00 UTC = 翌日 07:00 JST（毎朝7時）。
+    # 時刻を変えたい場合はこの値を調整（例: 12:00 JST にするなら '0 3 * * *'）。
+    - cron: '0 22 * * *'
+  # 手動実行も可能にしておく（Actionsタブの "Run workflow" から即テストできる）
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    # cron の遅延・失敗に備えてタイムアウトを設定
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          # global fetch と Playwright のため node 20 を使用（package.json の pin を上書き）
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run notify
+        run: npm run notify:ci
+        env:
+          CEREZO_BASE_URL: https://cerezo.fukuyama-u.ac.jp
+          CEREZO_USER: ${{ secrets.CEREZO_USER }}
+          CEREZO_PASS: ${{ secrets.CEREZO_PASS }}
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          HEADLESS: 'true'

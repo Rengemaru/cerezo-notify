@@ -4,6 +4,9 @@
   "license": "MIT",
   "scripts": {
     "build": "tsc --noEmit && webpack",
+    "fetch": "node --env-file=.env scripts/fetchReports.mjs",
+    "notify": "node --env-file=.env scripts/notify.mjs",
+    "notify:ci": "node scripts/notify.mjs",
     "fmt": "prettier --write .",
     "lint": "eslint . --ext .tsx,.ts --fix",
     "schema": "mkdir -p src/graphql/schemas && curl -o src/graphql/schemas/github.gql https://docs.github.com/public/schema.docs.graphql",
@@ -42,6 +45,7 @@
     "eslint": "^6.8.0",
     "eslint-config-prettier": "^6.11.0",
     "eslint-plugin-react": "^7.19.0",
+    "playwright": "^1.65.1",
     "prettier": "^2.0.5",
     "style-loader": "^1.2.1",
     "ts-loader": "^7.0.1",

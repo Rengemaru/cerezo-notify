@@ -21,7 +21,7 @@ chrome.runtime.onInstalled.addListener(function () {
       {
         conditions: [
           new chrome.declarativeContent.PageStateMatcher({
-            pageUrl: { hostEquals: 'manaba.tsukuba.ac.jp' },
+            pageUrl: { hostEquals: 'cerezo.fukuyama-u.ac.jp' },
           }),
         ],
         actions: [new chrome.declarativeContent.ShowPageAction()],
