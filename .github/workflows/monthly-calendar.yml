@@ -1,0 +1,36 @@
+name: Monthly Calendar Export
+
+# 毎月10日に「翌月分」の授業日程を Google カレンダー(メイン)へ書き出す。
+on:
+  schedule:
+    # UTC。22:00 UTC(9日) = 翌日 07:00 JST(10日)。毎月10日午前7時JSTに実行。
+    - cron: '0 22 9 * *'
+  workflow_dispatch:
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Export next month to Google Calendar
+        run: npm run export-calendar:ci
+        env:
+          FUKUYAMA_USER: ${{ secrets.FUKUYAMA_USER }}
+          FUKUYAMA_PASS: ${{ secrets.FUKUYAMA_PASS }}
+          GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
+          GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
+          HEADLESS: 'true'

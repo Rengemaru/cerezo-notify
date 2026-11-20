@@ -33,8 +33,7 @@ jobs:
       - name: Run notify
         run: npm run notify:ci
         env:
-          CEREZO_BASE_URL: https://cerezo.fukuyama-u.ac.jp
-          CEREZO_USER: ${{ secrets.CEREZO_USER }}
-          CEREZO_PASS: ${{ secrets.CEREZO_PASS }}
+          FUKUYAMA_USER: ${{ secrets.FUKUYAMA_USER }}
+          FUKUYAMA_PASS: ${{ secrets.FUKUYAMA_PASS }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           HEADLESS: 'true'

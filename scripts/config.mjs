@@ -14,3 +14,18 @@ export const DEADLINE_WITHIN_DAYS = 3
 
 // タイムゾーン（日本）
 export const TZ_OFFSET = '+09:00'
+
+// 各システムのベースURL（CerezoもZelkovaも大学共通アカウントでログインする）
+export const CEREZO_BASE = process.env.CEREZO_BASE_URL || 'https://cerezo.fukuyama-u.ac.jp'
+export const ZELKOVA_BASE = process.env.ZELKOVA_BASE_URL || 'https://zelkova.fukuyama-u.ac.jp'
+
+/**
+ * 大学共通アカウントの認証情報を返す。
+ * CerezoとZelkovaで同一のID/PWを使うため、FUKUYAMA_USER/PASS に一本化する。
+ * （旧 .env 互換のため CEREZO_USER/PASS もフォールバックで受け付ける）
+ */
+export function getUnivCredentials() {
+  const user = process.env.FUKUYAMA_USER || process.env.CEREZO_USER
+  const pass = process.env.FUKUYAMA_PASS || process.env.CEREZO_PASS
+  return { user, pass }
+}

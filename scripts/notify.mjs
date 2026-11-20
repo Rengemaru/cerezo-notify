@@ -8,7 +8,12 @@
 //   (任意) HEADLESS=false で画面表示
 
 import { launch, login, fetchTimetable, fetchAssignments } from './lib/cerezo.mjs'
-import { PERIOD_TIMES, DEADLINE_WITHIN_DAYS, TZ_OFFSET } from './config.mjs'
+import {
+  PERIOD_TIMES,
+  DEADLINE_WITHIN_DAYS,
+  TZ_OFFSET,
+  getUnivCredentials,
+} from './config.mjs'
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 
@@ -96,14 +101,15 @@ async function postToDiscord(webhookUrl, content) {
 }
 
 async function main() {
-  const { CEREZO_USER, CEREZO_PASS, DISCORD_WEBHOOK_URL } = process.env
+  const { DISCORD_WEBHOOK_URL } = process.env
+  const { user, pass } = getUnivCredentials()
   const dryRun = !DISCORD_WEBHOOK_URL
   const headless = process.env.HEADLESS !== 'false'
 
   const { browser, page } = await launch({ headless })
   try {
     console.log('▶ Cerezo にログイン中...')
-    await login(page, CEREZO_USER, CEREZO_PASS)
+    await login(page, user, pass)
     console.log('✓ ログイン成功')
 
     const timetable = await fetchTimetable(page)

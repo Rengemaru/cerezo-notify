@@ -7,6 +7,8 @@
     "fetch": "node --env-file=.env scripts/fetchReports.mjs",
     "notify": "node --env-file=.env scripts/notify.mjs",
     "notify:ci": "node scripts/notify.mjs",
+    "export-calendar": "node --env-file=.env scripts/export-calendar.mjs",
+    "export-calendar:ci": "node scripts/export-calendar.mjs",
     "fmt": "prettier --write .",
     "lint": "eslint . --ext .tsx,.ts --fix",
     "schema": "mkdir -p src/graphql/schemas && curl -o src/graphql/schemas/github.gql https://docs.github.com/public/schema.docs.graphql",
@@ -15,6 +17,7 @@
   "dependencies": {
     "@material-ui/core": "^4.9.12",
     "@material-ui/icons": "^4.9.1",
+    "google-auth-library": "^11.3.4",
     "graphql": "^16.6.0",
     "graphql-request": "5.0.0",
     "graphql-tag": "^2.12.6",

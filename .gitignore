@@ -5,3 +5,10 @@ dist.zip
 /src/graphql/generated
 .env
 reports.json
+
+# Google サービスアカウントのJSON鍵（絶対にコミットしない。中身は認証秘密鍵）
+project-a05cc947-a55f-46d5-b5e-92107e5b3ef8.json
+# 将来のSA鍵も弾く（GCPプロジェクト名由来のJSON / *-sa-key.json 等）
+*.sa-key.json
+gcp-*.json
+service-account*.json
