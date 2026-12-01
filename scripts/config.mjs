@@ -1,6 +1,6 @@
-// 福山大学の固定設定。
+// 共通の固定設定。
 
-// 時限 → 開始・終了時刻（JST）。Cerezoの時間割には時刻が無いため補完に使う。
+// 時限 → 開始・終了時刻（JST）。LMSの時間割には時刻が無いため補完に使う。
 export const PERIOD_TIMES = {
   1: { start: '09:10', end: '10:40' },
   2: { start: '10:50', end: '12:20' },
@@ -10,24 +10,20 @@ export const PERIOD_TIMES = {
 }
 
 // 期限が「何日以内」の課題を通知するか
-export const DEADLINE_WITHIN_DAYS = 3
+export const DEADLINE_WITHIN_DAYS = 7
 
 // タイムゾーン（日本）
 export const TZ_OFFSET = '+09:00'
 
-// 各システムのベースURL（CerezoもZelkovaも大学共通アカウントでログインする）
-export const CEREZO_BASE = process.env.CEREZO_BASE_URL || 'https://cerezo.fukuyama-u.ac.jp'
-export const ZELKOVA_BASE = process.env.ZELKOVA_BASE_URL || 'https://zelkova.fukuyama-u.ac.jp'
+// 各システムのベースURL。特定機関を示す情報はコードに持たせず、必ず環境変数で与える。
+// （.env / GitHub Secrets 側で CEREZO_BASE_URL / ZELKOVA_BASE_URL を設定すること）
+export const CEREZO_BASE = process.env.CEREZO_BASE_URL
+export const ZELKOVA_BASE = process.env.ZELKOVA_BASE_URL
 
 /**
- * 大学共通アカウントの認証情報を返す。
- * CerezoとZelkovaで同一のID/PWを使うため、MANABA_USER/PASS に一本化する。
- * （旧 .env 互換のため FUKUYAMA_USER/PASS, CEREZO_USER/PASS もフォールバックで受け付ける）
+ * 共通アカウントの認証情報を返す。
+ * LMSとポータルで同一のID/PWを使うため、MANABA_USER/PASS に一本化する。
  */
 export function getUnivCredentials() {
-  const user =
-    process.env.MANABA_USER || process.env.FUKUYAMA_USER || process.env.CEREZO_USER
-  const pass =
-    process.env.MANABA_PASS || process.env.FUKUYAMA_PASS || process.env.CEREZO_PASS
-  return { user, pass }
+  return { user: process.env.MANABA_USER, pass: process.env.MANABA_PASS }
 }

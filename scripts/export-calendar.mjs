@@ -1,4 +1,4 @@
-// 月1回実行し、Zelkova から「翌月の授業日程」を取得して Google カレンダー(メイン)に登録する。
+// 月1回実行し、ポータルから「翌月の授業日程」を取得して Google カレンダーに登録する。
 //
 //   npm run export-calendar            # 翌月分を書き出し
 //   npm run export-calendar -- 2027 1  # 年月を指定して書き出し

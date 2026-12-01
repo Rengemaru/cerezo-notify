@@ -1,15 +1,19 @@
 // 毎日1回実行し、
-//   - Cerezo から「期限3日以内の課題」
-//   - Zelkova から「翌日の授業（実日程ベース）」
+//   - LMS から「期限N日以内の課題」
+//   - ポータルから「翌日の授業（実日程ベース）」
 // を取得して Discord (Webhook) に通知するスクリプト。
+//
+// さらに TODOIST_API_TOKEN がある場合:
+//   - 未提出の課題を Todoist のタスクとして登録する（重複は content 照合でスキップ）
+//   - Todoist 上で「完了」にした課題は、期限が近くても Discord 通知から除外する
 //
 //   npm run notify
 //
 // 必要な環境変数 (.env):
-//   MANABA_USER, MANABA_PASS（旧 FUKUYAMA_*/CEREZO_* も可）, DISCORD_WEBHOOK_URL
-//   (任意) HEADLESS=false で画面表示
+//   MANABA_USER, MANABA_PASS, CEREZO_BASE_URL, ZELKOVA_BASE_URL, DISCORD_WEBHOOK_URL
+//   (任意) TODOIST_API_TOKEN, HEADLESS=false で画面表示
 //
-// 翌日の授業は、曜日固定の時間割ではなく Zelkova の実際の月間日程を参照するため、
+// 翌日の授業は、曜日固定の時間割ではなくポータルの実際の月間日程を参照するため、
 // 補講・休講・祝日・振替授業が正しく反映される。
 
 import { launch, login, fetchAssignments } from './lib/cerezo.mjs'
@@ -18,6 +22,12 @@ import {
   fetchMonthSchedule,
   buildClassEvents,
 } from './lib/zelkova.mjs'
+import {
+  taskContent,
+  listActiveContents,
+  listCompletedContents,
+  addTask,
+} from './lib/todoist.mjs'
 import {
   PERIOD_TIMES,
   DEADLINE_WITHIN_DAYS,
@@ -62,18 +72,55 @@ function filterDeadlines(assignments) {
     .sort((a, b) => a.dueMs - b.dueMs)
 }
 
-/** Zelkova の月間授業から、翌日分だけを時限順で返す */
+/** ポータルの月間授業から、翌日分だけを時限順で返す */
 function tomorrowClasses(classes, tomorrowDate) {
   return classes
     .filter((c) => c.date === tomorrowDate)
     .sort((a, b) => a.period - b.period)
 }
 
+/** 課題の due "YYYY-MM-DD HH:MM" → Todoist 用 RFC3339(JST) */
+function toDueDatetime(dueStr) {
+  if (!dueStr) return null
+  return dueStr.replace(' ', 'T') + ':00' + TZ_OFFSET
+}
+
+/**
+ * Todoist 連携。
+ *  1) 未提出課題を Todoist タスクとして登録（既存=アクティブ/完了 と content 照合して重複回避）
+ *  2) Todoist で完了済みの課題 content 集合を返す（Discord 通知の抑制に使う）
+ * @returns {Promise<{completed:Set<string>, added:number}>}
+ */
+async function syncTodoist(token, assignments) {
+  const [activeContents, completedContents] = await Promise.all([
+    listActiveContents(token),
+    listCompletedContents(token),
+  ])
+  const existing = new Set([...activeContents, ...completedContents])
+
+  // 未提出かつ締切ありの課題を登録対象にする
+  const todo = assignments.filter((a) => a.status === 'todo' && a.due)
+
+  let added = 0
+  for (const a of todo) {
+    const content = taskContent(a)
+    if (existing.has(content)) continue // 既にアクティブ or 完了済み
+    await addTask(token, {
+      content,
+      description: a.link ? `Cerezo: ${a.link}` : undefined,
+      dueDatetime: toDueDatetime(a.due),
+    })
+    existing.add(content)
+    added++
+  }
+  return { completed: completedContents, added }
+}
+
 function formatMessage(deadlines, classes) {
   const tomorrowLabel = weekdayLabelJst(1)
   const lines = []
 
-  lines.push(`📣 **福山大学 デイリー通知**`)
+  lines.push(`📣 **デイリー通知**`)
   lines.push('')
 
   // 課題
@@ -121,7 +168,7 @@ async function postToDiscord(webhookUrl, content) {
 }
 
 async function main() {
-  const { DISCORD_WEBHOOK_URL } = process.env
+  const { DISCORD_WEBHOOK_URL, TODOIST_API_TOKEN } = process.env
   const { user, pass } = getUnivCredentials()
   const dryRun = !DISCORD_WEBHOOK_URL
   const headless = process.env.HEADLESS !== 'false'
@@ -130,13 +177,13 @@ async function main() {
 
   const { browser, page } = await launch({ headless })
   try {
-    // --- Cerezo: 課題 ---
+    // --- LMS: 課題 ---
     console.log('▶ Cerezo にログイン中...')
     await login(page, user, pass)
     const assignments = await fetchAssignments(page)
     console.log(`✓ Cerezo 課題 ${assignments.length} 件 取得`)
 
-    // --- Zelkova: 翌日の授業（実日程） ---
+    // --- ポータル: 翌日の授業（実日程） ---
     console.log('▶ Zelkova にログイン中...')
     await zelkovaLogin(page, user, pass)
     const raw = await fetchMonthSchedule(page, tomorrow.year, tomorrow.month)
@@ -146,7 +193,24 @@ async function main() {
     })
     console.log(`✓ Zelkova ${tomorrow.year}年${tomorrow.month}月 授業 ${monthClasses.length} コマ 取得`)
 
-    const near = filterDeadlines(assignments)
+    // --- Todoist: 課題をタスク登録 & 完了済みを把握 ---
+    let completedContents = new Set()
+    if (TODOIST_API_TOKEN) {
+      try {
+        const r = await syncTodoist(TODOIST_API_TOKEN, assignments)
+        completedContents = r.completed
+        console.log(`✓ Todoist 連携: 新規タスク ${r.added} 件 / 完了済み ${completedContents.size} 件`)
+      } catch (e) {
+        console.error('⚠ Todoist 連携に失敗（通知は継続）:', e.message)
+      }
+    } else {
+      console.log('ℹ TODOIST_API_TOKEN 未設定のため Todoist 連携はスキップ')
+    }
+
+    // 期限が近い課題のうち、Todoist で完了済みのものは通知から除外する
+    const near = filterDeadlines(assignments).filter(
+      (a) => !completedContents.has(taskContent(a))
+    )
     const classes = tomorrowClasses(monthClasses, tomorrow.date)
     const message = formatMessage(near, classes)
 

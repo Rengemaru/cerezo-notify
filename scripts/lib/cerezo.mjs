@@ -1,9 +1,10 @@
-// Cerezo (福山大学 manaba) へのログインと情報取得をまとめた共通ライブラリ。
-// 認証情報は呼び出し側で環境変数から渡す。
+// LMS (manaba) へのログインと情報取得をまとめた共通ライブラリ。
+// 認証情報・接続先URLは呼び出し側で環境変数から渡す。
 
 import { chromium } from 'playwright'
 
-export const BASE = process.env.CEREZO_BASE_URL || 'https://cerezo.fukuyama-u.ac.jp'
+// 接続先はコードに持たせず環境変数から取得する。
+export const BASE = process.env.CEREZO_BASE_URL
 
 /** Playwright のブラウザとページを起動 */
 export async function launch({ headless = true } = {}) {
@@ -15,6 +16,7 @@ export async function launch({ headless = true } = {}) {
 /** manaba のログインページでID/PWを入力してログインする */
 export async function login(page, user, pass) {
   if (!user || !pass) throw new Error('MANABA_USER / MANABA_PASS が未設定です')
+  if (!BASE) throw new Error('CEREZO_BASE_URL が未設定です')
   await page.goto(`${BASE}/ct/login`, { waitUntil: 'domcontentloaded' })
 
   const userSel = [

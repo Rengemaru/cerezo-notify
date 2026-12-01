@@ -31,6 +31,8 @@ jobs:
         env:
           MANABA_USER: ${{ secrets.MANABA_USER }}
           MANABA_PASS: ${{ secrets.MANABA_PASS }}
+          CEREZO_BASE_URL: ${{ secrets.CEREZO_BASE_URL }}
+          ZELKOVA_BASE_URL: ${{ secrets.ZELKOVA_BASE_URL }}
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
           GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
           HEADLESS: 'true'

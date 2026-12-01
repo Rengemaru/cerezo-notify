@@ -1,4 +1,4 @@
-// Cerezo (福山大学 manaba) に自動ログインして課題を取得する確認用スクリプト。
+// LMS (manaba) に自動ログインして課題を取得する確認用スクリプト。
 //
 // 使い方:
 //   cp .env.example .env   # 編集して MANABA_USER / MANABA_PASS を設定
@@ -9,14 +9,14 @@
 //
 // 注意: これは拡張機能本体とは独立した動作確認用ツールです。
 // スクレイピングのセレクタは筑波 manaba 基準（src/content-scripts/manabaMain.ts と同じ）です。
-// Cerezo で 0 件になる場合は、実ページの構造に合わせてセレクタ調整が必要です。
+// 0 件になる場合は、実ページの構造に合わせてセレクタ調整が必要です。
 
 import { chromium } from 'playwright'
 import { writeFileSync } from 'node:fs'
 
-const BASE = process.env.CEREZO_BASE_URL || 'https://cerezo.fukuyama-u.ac.jp'
-const USER = process.env.MANABA_USER || process.env.FUKUYAMA_USER || process.env.CEREZO_USER
-const PASS = process.env.MANABA_PASS || process.env.FUKUYAMA_PASS || process.env.CEREZO_PASS
+const BASE = process.env.CEREZO_BASE_URL
+const USER = process.env.MANABA_USER
+const PASS = process.env.MANABA_PASS
 const HEADLESS = process.env.HEADLESS !== 'false'
 
 const FETCH = {
@@ -25,9 +25,9 @@ const FETCH = {
   query: process.env.FETCH_QUERY === 'true',
 }
 
-if (!USER || !PASS) {
+if (!USER || !PASS || !BASE) {
   console.error(
-    'エラー: MANABA_USER / MANABA_PASS が未設定です。.env を作成してください（cp .env.example .env）。'
+    'エラー: MANABA_USER / MANABA_PASS / CEREZO_BASE_URL が未設定です。.env を作成してください（cp .env.example .env）。'
   )
   process.exit(1)
 }

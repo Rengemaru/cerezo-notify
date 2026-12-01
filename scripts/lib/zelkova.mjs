@@ -1,13 +1,14 @@
-// Zelkova (福山大学ポータル) へのログインと授業日程取得。
+// 学内ポータルへのログインと授業日程取得。
 // FullCalendar の裏にある JSON API (KogiCalendar/HoshuCalendar/CampusCalendar) は
 // anti-forgery で保護されており直叩きできないため、
 // 実際にページのカレンダーを操作して、ページ自身が出す正規のAPI通信を傍受する。
 
 import { ZELKOVA_BASE, PERIOD_TIMES, TZ_OFFSET } from '../config.mjs'
 
-/** Zelkova にログイン（UserName/Password + __RequestVerificationToken フォーム） */
+/** ポータルにログイン（UserName/Password + __RequestVerificationToken フォーム） */
 export async function login(page, user, pass) {
-  if (!user || !pass) throw new Error('大学アカウントの認証情報が未設定です')
+  if (!user || !pass) throw new Error('アカウントの認証情報が未設定です')
+  if (!ZELKOVA_BASE) throw new Error('ZELKOVA_BASE_URL が未設定です')
   await page.goto(`${ZELKOVA_BASE}/portal/Account/Login`, {
     waitUntil: 'domcontentloaded',
   })
