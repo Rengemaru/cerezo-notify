@@ -18,7 +18,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: 20
+          # google-auth-library が node>=22 を要求するため 22 を使用
+          node-version: 22
 
       - name: Install dependencies
         run: npm install
@@ -36,3 +37,16 @@ jobs:
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
           GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
           HEADLESS: 'true'
+
+      # ジョブが失敗したら、どのワークフローで落ちたかを Discord に通知する。
+      # 具体的なエラー内容は実行ログ(RUN_URL)で確認できる。
+      - name: Notify Discord on failure
+        if: failure()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          [ -z "$DISCORD_WEBHOOK_URL" ] && exit 0
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          MSG=$(printf '❌ **%s** が失敗しました\nジョブ: %s\n詳細ログ: %s' "${{ github.workflow }}" "${{ github.job }}" "$RUN_URL")
+          jq -n --arg c "$MSG" '{content:$c}' \
+            | curl -sf -X POST -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK_URL"

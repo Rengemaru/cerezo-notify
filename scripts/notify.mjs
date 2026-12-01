@@ -120,12 +120,18 @@ async function syncTodoist(token, assignments) {
   return { completed: completedContents, added }
 }
 
-function formatMessage(deadlines, classes) {
+function formatMessage(deadlines, classes, todoistError) {
   const tomorrowLabel = weekdayLabelJst(1)
   const lines = []
 
   lines.push(`📣 **デイリー通知**`)
   lines.push('')
+
+  // Todoist 連携でエラーが起きた場合はここで可視化する（APIバージョン変更などの検知用）
+  if (todoistError) {
+    lines.push(`⚠️ **Todoist連携エラー**: ${todoistError}`)
+    lines.push('')
+  }
 
   // 課題
   lines.push(`**⏰ 期限${DEADLINE_WITHIN_DAYS}日以内の課題**`)
@@ -203,6 +209,7 @@ async function main() {
 
     // --- Todoist: 課題をタスク登録 & 完了済みを把握 ---
     let completedContents = new Set()
+    let todoistError = null
     if (TODOIST_API_TOKEN) {
       try {
         const r = await syncTodoist(TODOIST_API_TOKEN, assignments)
@@ -211,6 +218,9 @@ async function main() {
           `✓ Todoist 連携: 新規タスク ${r.added} 件 / 完了済み ${completedContents.size} 件`
         )
       } catch (e) {
+        // Todoist 側の障害（APIバージョン変更・認証切れ等）で通知全体を止めないよう継続しつつ、
+        // エラー内容は Discord 本文にも載せて気づけるようにする。
+        todoistError = e.message
         console.error('⚠ Todoist 連携に失敗（通知は継続）:', e.message)
       }
     } else {
@@ -222,7 +232,7 @@ async function main() {
       (a) => !completedContents.has(taskContent(a))
     )
     const classes = tomorrowClasses(monthClasses, tomorrow.date)
-    const message = formatMessage(near, classes)
+    const message = formatMessage(near, classes, todoistError)
 
     console.log(
       '\n----- 送信内容プレビュー -----\n' +

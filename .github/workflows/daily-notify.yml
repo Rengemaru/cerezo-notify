@@ -21,8 +21,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          # global fetch と Playwright のため node 20 を使用（package.json の pin を上書き）
-          node-version: 20
+          # global fetch・Playwright・google-auth-library(node>=22) のため node 22 を使用
+          node-version: 22
 
       - name: Install dependencies
         run: npm install
@@ -40,3 +40,16 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           TODOIST_API_TOKEN: ${{ secrets.TODOIST_API_TOKEN }}
           HEADLESS: 'true'
+
+      # ジョブが失敗したら、どのワークフローで落ちたかを Discord に通知する。
+      # 具体的なエラー内容は実行ログ(RUN_URL)で確認できる。
+      - name: Notify Discord on failure
+        if: failure()
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        run: |
+          [ -z "$DISCORD_WEBHOOK_URL" ] && exit 0
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          MSG=$(printf '❌ **%s** が失敗しました\nジョブ: %s\n詳細ログ: %s' "${{ github.workflow }}" "${{ github.job }}" "$RUN_URL")
+          jq -n --arg c "$MSG" '{content:$c}' \
+            | curl -sf -X POST -H 'Content-Type: application/json' -d @- "$DISCORD_WEBHOOK_URL"
