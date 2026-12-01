@@ -33,7 +33,7 @@ jobs:
       - name: Run notify
         run: npm run notify:ci
         env:
-          FUKUYAMA_USER: ${{ secrets.FUKUYAMA_USER }}
-          FUKUYAMA_PASS: ${{ secrets.FUKUYAMA_PASS }}
+          MANABA_USER: ${{ secrets.MANABA_USER }}
+          MANABA_PASS: ${{ secrets.MANABA_PASS }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
           HEADLESS: 'true'

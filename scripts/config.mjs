@@ -21,11 +21,13 @@ export const ZELKOVA_BASE = process.env.ZELKOVA_BASE_URL || 'https://zelkova.fuk
 
 /**
  * 大学共通アカウントの認証情報を返す。
- * CerezoとZelkovaで同一のID/PWを使うため、FUKUYAMA_USER/PASS に一本化する。
- * （旧 .env 互換のため CEREZO_USER/PASS もフォールバックで受け付ける）
+ * CerezoとZelkovaで同一のID/PWを使うため、MANABA_USER/PASS に一本化する。
+ * （旧 .env 互換のため FUKUYAMA_USER/PASS, CEREZO_USER/PASS もフォールバックで受け付ける）
  */
 export function getUnivCredentials() {
-  const user = process.env.FUKUYAMA_USER || process.env.CEREZO_USER
-  const pass = process.env.FUKUYAMA_PASS || process.env.CEREZO_PASS
+  const user =
+    process.env.MANABA_USER || process.env.FUKUYAMA_USER || process.env.CEREZO_USER
+  const pass =
+    process.env.MANABA_PASS || process.env.FUKUYAMA_PASS || process.env.CEREZO_PASS
   return { user, pass }
 }

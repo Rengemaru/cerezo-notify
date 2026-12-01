@@ -29,8 +29,8 @@ jobs:
       - name: Export next month to Google Calendar
         run: npm run export-calendar:ci
         env:
-          FUKUYAMA_USER: ${{ secrets.FUKUYAMA_USER }}
-          FUKUYAMA_PASS: ${{ secrets.FUKUYAMA_PASS }}
+          MANABA_USER: ${{ secrets.MANABA_USER }}
+          MANABA_PASS: ${{ secrets.MANABA_PASS }}
           GOOGLE_SA_KEY: ${{ secrets.GOOGLE_SA_KEY }}
           GOOGLE_CALENDAR_ID: ${{ secrets.GOOGLE_CALENDAR_ID }}
           HEADLESS: 'true'

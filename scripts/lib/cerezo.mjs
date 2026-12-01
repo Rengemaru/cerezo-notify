@@ -14,7 +14,7 @@ export async function launch({ headless = true } = {}) {
 
 /** manaba のログインページでID/PWを入力してログインする */
 export async function login(page, user, pass) {
-  if (!user || !pass) throw new Error('CEREZO_USER / CEREZO_PASS が未設定です')
+  if (!user || !pass) throw new Error('MANABA_USER / MANABA_PASS が未設定です')
   await page.goto(`${BASE}/ct/login`, { waitUntil: 'domcontentloaded' })
 
   const userSel = [

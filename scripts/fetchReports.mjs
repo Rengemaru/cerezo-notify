@@ -1,7 +1,7 @@
 // Cerezo (福山大学 manaba) に自動ログインして課題を取得する確認用スクリプト。
 //
 // 使い方:
-//   cp .env.example .env   # 編集して CEREZO_USER / CEREZO_PASS を設定
+//   cp .env.example .env   # 編集して MANABA_USER / MANABA_PASS を設定
 //   npm run fetch
 //
 // 認証情報は .env から環境変数として読み込まれます（node の --env-file 機能）。
@@ -15,8 +15,8 @@ import { chromium } from 'playwright'
 import { writeFileSync } from 'node:fs'
 
 const BASE = process.env.CEREZO_BASE_URL || 'https://cerezo.fukuyama-u.ac.jp'
-const USER = process.env.CEREZO_USER
-const PASS = process.env.CEREZO_PASS
+const USER = process.env.MANABA_USER || process.env.FUKUYAMA_USER || process.env.CEREZO_USER
+const PASS = process.env.MANABA_PASS || process.env.FUKUYAMA_PASS || process.env.CEREZO_PASS
 const HEADLESS = process.env.HEADLESS !== 'false'
 
 const FETCH = {
@@ -27,7 +27,7 @@ const FETCH = {
 
 if (!USER || !PASS) {
   console.error(
-    'エラー: CEREZO_USER / CEREZO_PASS が未設定です。.env を作成してください（cp .env.example .env）。'
+    'エラー: MANABA_USER / MANABA_PASS が未設定です。.env を作成してください（cp .env.example .env）。'
   )
   process.exit(1)
 }

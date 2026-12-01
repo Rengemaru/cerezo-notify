@@ -1,13 +1,23 @@
-// 毎日1回実行し、Cerezo から「期限3日以内の課題」「翌日の授業」を取得して
-// Discord (Webhook) に通知するスクリプト。
+// 毎日1回実行し、
+//   - Cerezo から「期限3日以内の課題」
+//   - Zelkova から「翌日の授業（実日程ベース）」
+// を取得して Discord (Webhook) に通知するスクリプト。
 //
 //   npm run notify
 //
 // 必要な環境変数 (.env):
-//   CEREZO_USER, CEREZO_PASS, DISCORD_WEBHOOK_URL
+//   MANABA_USER, MANABA_PASS（旧 FUKUYAMA_*/CEREZO_* も可）, DISCORD_WEBHOOK_URL
 //   (任意) HEADLESS=false で画面表示
+//
+// 翌日の授業は、曜日固定の時間割ではなく Zelkova の実際の月間日程を参照するため、
+// 補講・休講・祝日・振替授業が正しく反映される。
 
-import { launch, login, fetchTimetable, fetchAssignments } from './lib/cerezo.mjs'
+import { launch, login, fetchAssignments } from './lib/cerezo.mjs'
+import {
+  login as zelkovaLogin,
+  fetchMonthSchedule,
+  buildClassEvents,
+} from './lib/zelkova.mjs'
 import {
   PERIOD_TIMES,
   DEADLINE_WITHIN_DAYS,
@@ -32,6 +42,16 @@ function weekdayLabelJst(offsetDays = 0) {
   return WEEKDAYS[jst.getUTCDay()]
 }
 
+/** 翌日(JST)の {date:'YYYY-MM-DD', year, month} を返す */
+function tomorrowJst() {
+  const jst = new Date(Date.now() + 9 * 3600 * 1000 + 86400 * 1000)
+  const year = jst.getUTCFullYear()
+  const month = jst.getUTCMonth() + 1
+  const day = jst.getUTCDate()
+  const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  return { date, year, month }
+}
+
 function filterDeadlines(assignments) {
   const now = Date.now()
   const limit = now + DEADLINE_WITHIN_DAYS * 86400 * 1000
@@ -42,18 +62,18 @@ function filterDeadlines(assignments) {
     .sort((a, b) => a.dueMs - b.dueMs)
 }
 
-function tomorrowClasses(timetable) {
-  const label = weekdayLabelJst(1)
-  return timetable
-    .filter((t) => t.day === label)
-    .sort((a, b) => Number(a.period) - Number(b.period))
+/** Zelkova の月間授業から、翌日分だけを時限順で返す */
+function tomorrowClasses(classes, tomorrowDate) {
+  return classes
+    .filter((c) => c.date === tomorrowDate)
+    .sort((a, b) => a.period - b.period)
 }
 
 function formatMessage(deadlines, classes) {
   const tomorrowLabel = weekdayLabelJst(1)
   const lines = []
 
-  lines.push(`📣 **Cerezo デイリー通知**`)
+  lines.push(`📣 **福山大学 デイリー通知**`)
   lines.push('')
 
   // 課題
@@ -106,20 +126,28 @@ async function main() {
   const dryRun = !DISCORD_WEBHOOK_URL
   const headless = process.env.HEADLESS !== 'false'
 
+  const tomorrow = tomorrowJst()
+
   const { browser, page } = await launch({ headless })
   try {
+    // --- Cerezo: 課題 ---
     console.log('▶ Cerezo にログイン中...')
     await login(page, user, pass)
-    console.log('✓ ログイン成功')
-
-    const timetable = await fetchTimetable(page)
     const assignments = await fetchAssignments(page)
-    console.log(
-      `✓ 時間割 ${timetable.length} コマ / 課題 ${assignments.length} 件 取得`
-    )
+    console.log(`✓ Cerezo 課題 ${assignments.length} 件 取得`)
+
+    // --- Zelkova: 翌日の授業（実日程） ---
+    console.log('▶ Zelkova にログイン中...')
+    await zelkovaLogin(page, user, pass)
+    const raw = await fetchMonthSchedule(page, tomorrow.year, tomorrow.month)
+    const monthClasses = buildClassEvents(raw.kogi, {
+      year: tomorrow.year,
+      month: tomorrow.month,
+    })
+    console.log(`✓ Zelkova ${tomorrow.year}年${tomorrow.month}月 授業 ${monthClasses.length} コマ 取得`)
 
     const near = filterDeadlines(assignments)
-    const classes = tomorrowClasses(timetable)
+    const classes = tomorrowClasses(monthClasses, tomorrow.date)
     const message = formatMessage(near, classes)
 
     console.log('\n----- 送信内容プレビュー -----\n' + message + '\n------------------------------\n')

@@ -2,6 +2,7 @@
 // サービスアカウントのJSON鍵でJWT認証し、共有されたカレンダーに予定を登録/更新する。
 
 import { JWT } from 'google-auth-library'
+import { readFileSync, existsSync } from 'node:fs'
 
 const SCOPE = 'https://www.googleapis.com/auth/calendar'
 const API = 'https://www.googleapis.com/calendar/v3'
@@ -10,9 +11,22 @@ const API = 'https://www.googleapis.com/calendar/v3'
 export const MARKER_KEY = 'cerezoNotify'
 export const MARKER_VALUE = 'class-schedule'
 
-/** JSON鍵(文字列 or オブジェクト)からJWTクライアントを作る */
+/**
+ * JWTクライアントを作る。saKey は次のいずれでも良い:
+ *  - サービスアカウントJSONの中身の文字列（"{...}"）
+ *  - JSON鍵ファイルへのパス（"/path/to/key.json"）
+ *  - パース済みオブジェクト
+ */
 export function makeAuth(saKey) {
-  const key = typeof saKey === 'string' ? JSON.parse(saKey) : saKey
+  let key
+  if (typeof saKey === 'string') {
+    const s = saKey.trim()
+    if (s.startsWith('{')) key = JSON.parse(s)
+    else if (existsSync(s)) key = JSON.parse(readFileSync(s, 'utf8'))
+    else throw new Error('GOOGLE_SA_KEY が不正です（JSON本体でもファイルパスでもない）')
+  } else {
+    key = saKey
+  }
   return new JWT({
     email: key.client_email,
     key: key.private_key,

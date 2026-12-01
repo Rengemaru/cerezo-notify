@@ -4,7 +4,7 @@
 //   npm run export-calendar -- 2027 1  # 年月を指定して書き出し
 //
 // 必要な環境変数 (.env / Secrets):
-//   FUKUYAMA_USER, FUKUYAMA_PASS, GOOGLE_SA_KEY, GOOGLE_CALENDAR_ID
+//   MANABA_USER, MANABA_PASS, GOOGLE_SA_KEY, GOOGLE_CALENDAR_ID
 //   (任意) HEADLESS=false
 //
 // 重複防止: 各予定に extendedProperties のマーカー(classKey)を付け、
