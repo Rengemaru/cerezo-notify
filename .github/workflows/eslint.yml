@@ -11,20 +11,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           cache: yarn
           node-version-file: package.json
 
       - name: Install dependencies
-        run: yarn install --frozen-lockfile
+        run: yarn install --frozen-lockfile --ignore-engines
 
       - name: Run ESLint
         uses: reviewdog/action-eslint@v1
         with:
-          fail_on_error: true
+          fail_level: error
           eslint_flags: '. --ext .tsx,.ts'
           filter_mode: ${{ (github.ref_name == 'master' && 'nofilter') || 'added' }}

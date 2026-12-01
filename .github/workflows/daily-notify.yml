@@ -16,10 +16,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           # global fetch と Playwright のため node 20 を使用（package.json の pin を上書き）
           node-version: 20
