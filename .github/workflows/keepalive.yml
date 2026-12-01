@@ -1,0 +1,27 @@
+name: Keepalive
+
+# GitHub Actions の schedule は「リポジトリに60日間コミットが無い」と自動で無効化される。
+# 問題発生時しか push しない運用だと Daily/Monthly が止まる恐れがあるため、
+# 毎月1回 空コミットを push して活動タイマーをリセットし、定期実行を生かし続ける。
+# （GITHUB_TOKEN による push は他ワークフローを再発火させないため CI は回らない）
+on:
+  schedule:
+    - cron: '0 3 1 * *' # 毎月1日 12:00 JST（9日/10日のMonthlyよりも十分手前）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  keepalive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v5
+
+      - name: Create empty keepalive commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit --allow-empty -m "chore: keepalive（定期実行の無効化防止）"
+          git push
