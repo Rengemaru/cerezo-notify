@@ -166,16 +166,46 @@ function formatMessage(deadlines, classes, todoistError) {
   return lines.join('\n')
 }
 
+// Discord の content 上限(2000字)を超えないよう、行単位でチャンクに分割する。
+// これにより課題が多い日でも「翌日の授業」が切り捨てられず、複数メッセージで送られる。
+function splitForDiscord(content, limit = 1990) {
+  const chunks = []
+  let cur = ''
+  for (const line of content.split('\n')) {
+    if (line.length > limit) {
+      // 1行が上限を超える稀なケースは強制分割する
+      if (cur) {
+        chunks.push(cur)
+        cur = ''
+      }
+      for (let i = 0; i < line.length; i += limit) {
+        chunks.push(line.slice(i, i + limit))
+      }
+      continue
+    }
+    const candidate = cur ? `${cur}\n${line}` : line
+    if (candidate.length > limit) {
+      chunks.push(cur)
+      cur = line
+    } else {
+      cur = candidate
+    }
+  }
+  if (cur) chunks.push(cur)
+  return chunks
+}
+
 async function postToDiscord(webhookUrl, content) {
-  // Discord の content 上限は 2000 文字
-  const body = { content: content.slice(0, 1990) }
-  const res = await fetch(webhookUrl, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (!res.ok) {
-    throw new Error(`Discord 投稿に失敗: ${res.status} ${await res.text()}`)
+  const chunks = splitForDiscord(content)
+  for (const chunk of chunks) {
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content: chunk }),
+    })
+    if (!res.ok) {
+      throw new Error(`Discord 投稿に失敗: ${res.status} ${await res.text()}`)
+    }
   }
 }
 
