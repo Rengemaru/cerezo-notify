@@ -17,7 +17,9 @@ function createElementFromHTML(htmlString: string): HTMLElement {
  * @returns {{link: string, title: string}[]} コース一覧
  */
 async function listCource(): Promise<{ link: string; title: string }[]> {
-  const raw = await (await fetch('https://cerezo.fukuyama-u.ac.jp/ct/home')).text()
+  const raw = await (
+    await fetch('https://cerezo.fukuyama-u.ac.jp/ct/home')
+  ).text()
   const dom = createElementFromHTML(raw)
   let list = [
     ...dom.querySelectorAll<HTMLLinkElement>(

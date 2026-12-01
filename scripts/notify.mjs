@@ -48,7 +48,9 @@ function parseJst(dueStr) {
 function weekdayLabelJst(offsetDays = 0) {
   const now = new Date()
   // JSTの日付を得るため +9h して UTC曜日を読む
-  const jst = new Date(now.getTime() + 9 * 3600 * 1000 + offsetDays * 86400 * 1000)
+  const jst = new Date(
+    now.getTime() + 9 * 3600 * 1000 + offsetDays * 86400 * 1000
+  )
   return WEEKDAYS[jst.getUTCDay()]
 }
 
@@ -58,7 +60,9 @@ function tomorrowJst() {
   const year = jst.getUTCFullYear()
   const month = jst.getUTCMonth() + 1
   const day = jst.getUTCDate()
-  const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+  const date = `${year}-${String(month).padStart(2, '0')}-${String(
+    day
+  ).padStart(2, '0')}`
   return { date, year, month }
 }
 
@@ -132,7 +136,9 @@ function formatMessage(deadlines, classes) {
       const remainMs = d.dueMs - Date.now()
       const remainH = Math.floor(remainMs / 3600000)
       const remain =
-        remainH < 24 ? `残り${remainH}時間` : `残り${Math.floor(remainH / 24)}日`
+        remainH < 24
+          ? `残り${remainH}時間`
+          : `残り${Math.floor(remainH / 24)}日`
       lines.push(`　• 〆${d.due}（${remain}）${d.title}`)
       lines.push(`　　${d.course} / <${d.link}>`)
     }
@@ -191,7 +197,9 @@ async function main() {
       year: tomorrow.year,
       month: tomorrow.month,
     })
-    console.log(`✓ Zelkova ${tomorrow.year}年${tomorrow.month}月 授業 ${monthClasses.length} コマ 取得`)
+    console.log(
+      `✓ Zelkova ${tomorrow.year}年${tomorrow.month}月 授業 ${monthClasses.length} コマ 取得`
+    )
 
     // --- Todoist: 課題をタスク登録 & 完了済みを把握 ---
     let completedContents = new Set()
@@ -199,7 +207,9 @@ async function main() {
       try {
         const r = await syncTodoist(TODOIST_API_TOKEN, assignments)
         completedContents = r.completed
-        console.log(`✓ Todoist 連携: 新規タスク ${r.added} 件 / 完了済み ${completedContents.size} 件`)
+        console.log(
+          `✓ Todoist 連携: 新規タスク ${r.added} 件 / 完了済み ${completedContents.size} 件`
+        )
       } catch (e) {
         console.error('⚠ Todoist 連携に失敗（通知は継続）:', e.message)
       }
@@ -214,10 +224,16 @@ async function main() {
     const classes = tomorrowClasses(monthClasses, tomorrow.date)
     const message = formatMessage(near, classes)
 
-    console.log('\n----- 送信内容プレビュー -----\n' + message + '\n------------------------------\n')
+    console.log(
+      '\n----- 送信内容プレビュー -----\n' +
+        message +
+        '\n------------------------------\n'
+    )
 
     if (dryRun) {
-      console.log('⚠ DISCORD_WEBHOOK_URL 未設定のため送信はスキップ（ドライラン）')
+      console.log(
+        '⚠ DISCORD_WEBHOOK_URL 未設定のため送信はスキップ（ドライラン）'
+      )
     } else {
       await postToDiscord(DISCORD_WEBHOOK_URL, message)
       console.log('✓ Discord に送信しました')

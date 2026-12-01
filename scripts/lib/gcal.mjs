@@ -23,7 +23,10 @@ export function makeAuth(saKey) {
     const s = saKey.trim()
     if (s.startsWith('{')) key = JSON.parse(s)
     else if (existsSync(s)) key = JSON.parse(readFileSync(s, 'utf8'))
-    else throw new Error('GOOGLE_SA_KEY が不正です（JSON本体でもファイルパスでもない）')
+    else
+      throw new Error(
+        'GOOGLE_SA_KEY が不正です（JSON本体でもファイルパスでもない）'
+      )
   } else {
     key = saKey
   }

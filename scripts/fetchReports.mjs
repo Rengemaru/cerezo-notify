@@ -43,7 +43,11 @@ async function login(page) {
     'input[type="text"]',
     'input[type="email"]',
   ]
-  const passSel = ['input[name="password"]', 'input#login-password', 'input[type="password"]']
+  const passSel = [
+    'input[name="password"]',
+    'input#login-password',
+    'input[type="password"]',
+  ]
 
   const fill = async (selectors, value) => {
     for (const s of selectors) {
@@ -56,8 +60,10 @@ async function login(page) {
     return false
   }
 
-  if (!(await fill(userSel, USER))) throw new Error('ユーザーID入力欄が見つかりません')
-  if (!(await fill(passSel, PASS))) throw new Error('パスワード入力欄が見つかりません')
+  if (!(await fill(userSel, USER)))
+    throw new Error('ユーザーID入力欄が見つかりません')
+  if (!(await fill(passSel, PASS)))
+    throw new Error('パスワード入力欄が見つかりません')
 
   // ログインボタン（manaba標準 or 汎用submit）
   const submit =
@@ -66,14 +72,13 @@ async function login(page) {
     (await page.$('input[type="submit"]'))
   if (!submit) throw new Error('ログインボタンが見つかりません')
 
-  await Promise.all([
-    page.waitForLoadState('networkidle'),
-    submit.click(),
-  ])
+  await Promise.all([page.waitForLoadState('networkidle'), submit.click()])
 
   // ログイン失敗の簡易判定
   if (page.url().includes('/ct/login')) {
-    throw new Error('ログインに失敗した可能性があります（ログインページに留まっています）')
+    throw new Error(
+      'ログインに失敗した可能性があります（ログインページに留まっています）'
+    )
   }
 }
 
@@ -82,10 +87,14 @@ async function listCourses(page) {
   await page.goto(`${BASE}/ct/home`, { waitUntil: 'domcontentloaded' })
   return page.evaluate(() => {
     let list = [
-      ...document.querySelectorAll('table.stdlist.courselist .courselist-title > a'),
+      ...document.querySelectorAll(
+        'table.stdlist.courselist .courselist-title > a'
+      ),
     ]
     if (list.length === 0) {
-      list = [...document.querySelectorAll('.mycourses-body .course-card-title a')]
+      list = [
+        ...document.querySelectorAll('.mycourses-body .course-card-title a'),
+      ]
     }
     return list.map((a) => ({ link: a.href, title: a.textContent || '' }))
   })
@@ -104,8 +113,10 @@ async function getReports(page, link, type) {
       let status = 'todo'
       const t1 = tds[1]?.textContent || ''
       if (t1.includes('提出済み')) status = 'done'
-      else if (t1.includes('未提出') && t1.includes('受付終了')) status = 'overdue'
-      else if (t1.includes('未提出') || t1.includes('受付開始待ち')) status = 'todo'
+      else if (t1.includes('未提出') && t1.includes('受付終了'))
+        status = 'overdue'
+      else if (t1.includes('未提出') || t1.includes('受付開始待ち'))
+        status = 'todo'
       return {
         type,
         courceName,
@@ -142,7 +153,12 @@ async function main() {
     writeFileSync('reports.json', JSON.stringify(all, null, 2))
     console.log(`\n✓ 課題 ${all.length} 件を reports.json に保存しました`)
     console.table(
-      all.map((t) => ({ course: t.courceName, title: t.title, due: t.due, status: t.status }))
+      all.map((t) => ({
+        course: t.courceName,
+        title: t.title,
+        due: t.due,
+        status: t.status,
+      }))
     )
   } catch (e) {
     console.error('✗ 失敗:', e.message)

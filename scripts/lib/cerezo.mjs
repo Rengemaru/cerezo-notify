@@ -40,8 +40,10 @@ export async function login(page, user, pass) {
     }
     return false
   }
-  if (!(await fill(userSel, user))) throw new Error('ユーザーID入力欄が見つかりません')
-  if (!(await fill(passSel, pass))) throw new Error('パスワード入力欄が見つかりません')
+  if (!(await fill(userSel, user)))
+    throw new Error('ユーザーID入力欄が見つかりません')
+  if (!(await fill(passSel, pass)))
+    throw new Error('パスワード入力欄が見つかりません')
 
   const submit =
     (await page.$('input[name="login"]')) ||
@@ -52,7 +54,9 @@ export async function login(page, user, pass) {
   await Promise.all([page.waitForLoadState('networkidle'), submit.click()])
 
   if (page.url().includes('/ct/login')) {
-    throw new Error('ログインに失敗しました（ID/PW、またはSSO/MFAを確認してください）')
+    throw new Error(
+      'ログインに失敗しました（ID/PW、またはSSO/MFAを確認してください）'
+    )
   }
 }
 
@@ -112,7 +116,10 @@ export async function fetchTimetable(page) {
  * 取得はブラウザ内 fetch + DOMParser で行うため、ログイン済みセッションの
  * Cookie がそのまま使え、1回の evaluate で全コース分を並列取得できる。
  */
-export async function fetchAssignments(page, { types = ['report', 'survey', 'query'] } = {}) {
+export async function fetchAssignments(
+  page,
+  { types = ['report', 'survey', 'query'] } = {}
+) {
   // まずコース一覧へ（evaluate 内の相対 fetch の基点にするため）
   await page.goto(`${BASE}/ct/home`, { waitUntil: 'domcontentloaded' })
 
@@ -149,7 +156,8 @@ export async function fetchAssignments(page, { types = ['report', 'survey', 'que
             const res = await fetch(`${courseUrl}_${type}`)
             if (!res.ok) return
             const doc = parse(await res.text())
-            const courceName = doc.querySelector('#coursename')?.textContent?.trim() || ''
+            const courceName =
+              doc.querySelector('#coursename')?.textContent?.trim() || ''
             const rows = [
               ...doc.querySelectorAll('table.stdlist > tbody > tr:not(.title)'),
             ]
@@ -159,8 +167,10 @@ export async function fetchAssignments(page, { types = ['report', 'survey', 'que
               const t1 = tds[1]?.textContent || ''
               let status = 'todo'
               if (t1.includes('提出済み')) status = 'done'
-              else if (t1.includes('未提出') && t1.includes('受付終了')) status = 'overdue'
-              else if (t1.includes('未提出') || t1.includes('受付開始待ち')) status = 'todo'
+              else if (t1.includes('未提出') && t1.includes('受付終了'))
+                status = 'overdue'
+              else if (t1.includes('未提出') || t1.includes('受付開始待ち'))
+                status = 'todo'
               const a = tds[0]?.querySelector('a')
               const dueText = tds[3]?.textContent?.trim() || ''
               all.push({

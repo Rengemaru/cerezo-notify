@@ -53,52 +53,53 @@ chrome.runtime.onMessage.addListener(
           statusText: 'Manabaから情報を取得しています',
           progress: -1,
         })
-        chrome.tabs.query({ active: true, currentWindow: true }, function (
-          tabs
-        ) {
-          chrome.tabs.sendMessage(
-            // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-            tabs[0].id!,
-            { type: 'fetchAllReportFromManaba' },
-            async (data: ManabaTodo[]) => {
-              if (!data) {
-                broadcastMessage({
-                  type: 'syncStatusChanged',
-                  status: 'done',
-                  statusText: `エラー\n Manabaタブを再読込してください`,
-                  progress: '0',
-                })
-                isSync = false
-                return
-              }
-              try {
-                await upsertAll(data, (crr, all) => {
+        chrome.tabs.query(
+          { active: true, currentWindow: true },
+          function (tabs) {
+            chrome.tabs.sendMessage(
+              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+              tabs[0].id!,
+              { type: 'fetchAllReportFromManaba' },
+              async (data: ManabaTodo[]) => {
+                if (!data) {
                   broadcastMessage({
                     type: 'syncStatusChanged',
-                    status: 'progress',
-                    statusText: '同期中です',
-                    progress: ((crr / all) * 100).toString(),
+                    status: 'done',
+                    statusText: `エラー\n Manabaタブを再読込してください`,
+                    progress: '0',
                   })
-                })
-                broadcastMessage({
-                  type: 'syncStatusChanged',
-                  status: 'done',
-                  statusText: '完了しました',
-                  progress: '100',
-                })
-                chrome.storage.sync.set({ lastSync: Date.now() })
-              } catch (e) {
-                broadcastMessage({
-                  type: 'syncStatusChanged',
-                  status: 'done',
-                  statusText: `エラー\n ${e.message}`,
-                  progress: '0',
-                })
+                  isSync = false
+                  return
+                }
+                try {
+                  await upsertAll(data, (crr, all) => {
+                    broadcastMessage({
+                      type: 'syncStatusChanged',
+                      status: 'progress',
+                      statusText: '同期中です',
+                      progress: ((crr / all) * 100).toString(),
+                    })
+                  })
+                  broadcastMessage({
+                    type: 'syncStatusChanged',
+                    status: 'done',
+                    statusText: '完了しました',
+                    progress: '100',
+                  })
+                  chrome.storage.sync.set({ lastSync: Date.now() })
+                } catch (e) {
+                  broadcastMessage({
+                    type: 'syncStatusChanged',
+                    status: 'done',
+                    statusText: `エラー\n ${e.message}`,
+                    progress: '0',
+                  })
+                }
+                isSync = false
               }
-              isSync = false
-            }
-          )
-        })
+            )
+          }
+        )
         break
     }
     return true

@@ -35,7 +35,9 @@ async function paginate(token, basePath, itemsKey) {
   let cursor
   do {
     const sep = basePath.includes('?') ? '&' : '?'
-    const path = `${basePath}${sep}limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
+    const path = `${basePath}${sep}limit=200${
+      cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''
+    }`
     const data = await api(token, path)
     out.push(...((data && data[itemsKey]) || []))
     cursor = data?.next_cursor || null
@@ -66,7 +68,9 @@ export async function listActiveContents(token) {
 export async function listCompletedContents(token, sinceDays = 60) {
   const until = new Date().toISOString()
   const since = new Date(Date.now() - sinceDays * 86400 * 1000).toISOString()
-  const base = `/tasks/completed/by_completion_date?since=${encodeURIComponent(since)}&until=${encodeURIComponent(until)}`
+  const base = `/tasks/completed/by_completion_date?since=${encodeURIComponent(
+    since
+  )}&until=${encodeURIComponent(until)}`
   const items = await paginate(token, base, 'items')
   return new Set(items.map((it) => it.content))
 }

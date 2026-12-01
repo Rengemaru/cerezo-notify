@@ -30,10 +30,8 @@ const App = () => {
     return () => chrome.runtime.onMessage.removeListener(listener)
   }, [])
 
-  const {
-    data: blackListFeatureNotify,
-    mutate: updateBlackListFeatureNotify,
-  } = useSWR('special-notify:black-list-feature', readStorage)
+  const { data: blackListFeatureNotify, mutate: updateBlackListFeatureNotify } =
+    useSWR('special-notify:black-list-feature', readStorage)
 
   return (
     <MainTheme>
